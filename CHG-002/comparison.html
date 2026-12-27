@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracepoint Mono · CHG-002</title>
+<link rel="stylesheet" href="specimen/preview.css">
+<style>
+@font-face{font-family:Current;src:url("../1.0/tracepoint-mono-400.woff2");font-weight:400}
+@font-face{font-family:Current;src:url("../1.0/tracepoint-mono-500.woff2");font-weight:500}
+@font-face{font-family:Current;src:url("../1.0/tracepoint-mono-700.woff2");font-weight:700}
+*{box-sizing:border-box}
+body{font:14px/1.5 system-ui,sans-serif;color:var(--foreground, #252531);max-width:1080px;margin:auto}
+label,small{font:500 13px system-ui;color:var(--muted-foreground,#777)}
+input,select{font:inherit;color:inherit;background:var(--secondary, transparent);border:1px solid var(--border,#aaa);border-radius:6px;padding:8px;min-width:0}
+.controls{display:flex;gap:10px;margin:6px 0 16px}
+input{flex:1}
+.cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+section{border-radius:var(--radius,10px);padding:16px;background:#141117;color:#fff5f6;--accent:#ff96a4;--line:#49353f;--soft:#c6bfc8;font-family:Current,monospace}
+section+section{font-family:"Tracepoint Mono Preview",monospace}
+.light section{background:#f6f4fa;color:#231b32;--accent:#672899;--line:#d4c9dd;--soft:#554b60}
+header{font:600 13px system-ui;color:var(--accent)}
+.hero{font-weight:700;font-size:clamp(21px,3.8vw,34px);line-height:1.2;margin:19px 0 12px;overflow-wrap:anywhere}
+.nav{font-size:15px;font-weight:500;color:var(--soft)}
+.big{font-size:clamp(34px,6.3vw,57px);font-weight:var(--weight,500);margin:12px 0;color:var(--accent);letter-spacing:.04em;overflow-wrap:anywhere}
+.log{font-size:clamp(14px,2.2vw,18px);font-weight:400;padding-top:12px;border-top:1px solid var(--line)}
+pre{font:inherit;margin:10px 0 0;line-height:1.22}
+.test{overflow-wrap:anywhere;font-weight:var(--weight,500);font-size:22px}
+@media(max-width:630px){.cells{grid-template-columns:1fr}.controls{flex-wrap:wrap}.hero{font-size:26px}.big{font-size:38px}}
+</style></head>
+<body>
+<label for="sample">Try the new letterforms at different weights</label>
+<div class="controls"><input id="sample" value="alert 1 · trail" aria-label="Test text"><select aria-label="Weight" id="weight"><option>400</option><option selected>500</option><option>700</option></select><select aria-label="Appearance" id="mode"><option>Dark</option><option>Light</option></select></div>
+<div class="cells"><section><header>Current · 1.000</header>
+<div class="hero">Incident Clarity</div>
+<div class="nav">Posts · Sections · Tags · whoami</div>
+<div class="big">a r t l 1</div>
+<div class="test">alert 1 · trail</div>
+<div class="log">[0:O] 1 I l i | 11:01<br>ls -la /var/log<pre>┌──────────────┐
+│ alert  01:14 │
+└──────────────┘</pre></div>
+</section></div>
+<script>
+const copy=document.querySelector('section').cloneNode(true)
+copy.querySelector('header').textContent='Prototype · 1.100'
+document.querySelector('.cells').append(copy)
+document.querySelector('#sample').oninput=e=>document.querySelectorAll('.test').forEach(t=>t.textContent=e.target.value)
+document.querySelector('#weight').onchange=e=>document.body.style.setProperty('--weight',e.target.value)
+document.querySelector('#mode').onchange=e=>document.body.classList.toggle('light',e.target.value==='Light')
+</script></body></html>
