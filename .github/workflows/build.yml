@@ -1,24 +1,30 @@
-name: Verify local release kit
+name: Verify Blood font build
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - run: python -m pip install -r requirements.txt
-      - name: Rebuild from the pinned Iosevka source
+      - name: Install Blood 0.0.24 and packaging tools
         run: |
-          curl --fail --location --retry 3 https://github.com/be5invis/Iosevka/releases/download/v34.9.2/PkgWebFont-Iosevka-34.9.2.zip -o "$RUNNER_TEMP/iosevka.zip"
-          python build.py "$RUNNER_TEMP/iosevka.zip"
-          python package.py
-          python verify.py
-          git diff --exit-code -- 1.0 1.1 CHG-002/specimen
-          (cd dist && sha256sum -c ../checksums/1.1.0.sha256)
+          sudo apt-get update
+          sudo apt-get install -y woff2 zip unzip
+          mkdir "$RUNNER_TEMP/blood"
+          cd "$RUNNER_TEMP/blood"
+          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.24/blood-0.0.24-linux-x86_64.tar.gz -o blood.tar.gz
+          echo 'e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94  blood.tar.gz' | sha256sum -c -
+          tar xzf blood.tar.gz
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - name: Test and rebuild twice
+        run: |
+          blood test
+          blood run
+          cp dist/SHA256SUMS "$RUNNER_TEMP/first.sha256"
+          blood run
+          (cd dist && sha256sum -c "$RUNNER_TEMP/first.sha256")
+          (cd dist/Tracepoint-Mono-1.1.0 && sha256sum -c SHA256SUMS)

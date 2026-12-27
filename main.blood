@@ -1,0 +1,77 @@
+namespace tracepoint
+
+priv fn runTool(folder: str, tool: str, args: Vec<str>) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command(tool)
+    std.sys.in_dir(mut cmd, folder)
+    for arg in args { std.sys.arg(mut cmd, arg) }
+    let result = std.sys.Process.run(cmd)?
+    result.stdout.clone()
+}
+
+priv fn copyFile(src: str, dst: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.sys.Fs.read(src)?
+    std.sys.Fs.write(dst, data)?
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed, std.Overflow, std.sys.Nonzero } {
+    let kit = "Tracepoint-Mono-1.1.0"
+    let folder = "dist/$kit"
+    std.sys.Fs.make_dir_all("$folder/desktop")?
+    std.sys.Fs.make_dir_all("$folder/web")?
+    std.sys.Fs.make_dir_all("dist/work")?
+    let files: Vec<str> = ["CHANGELOG.md", "INSTALL.md", "Iosevka-OFL.txt", "specimen.html"]
+    for name in files { copyFile(name, "$folder/$name")? }
+    copyFile("1.1/Tracepoint-Mono-OFL.txt", "$folder/OFL.txt")?
+    files.push("OFL.txt")
+    let css = std.sys.Fs.read_text("1.1/fonts.css")?
+    std.sys.write_text("$folder/web/fonts.css", css.replace("/fonts/", "./"))?
+    files.push("web/fonts.css")
+    let styles = ["Regular", "Medium", "Bold"]
+    let weights = ["400", "500", "700"]
+    for index in 0..3 {
+        let weight = weights[index].clone()
+        let style = styles[index].clone()
+        let design = std.sys.Fs.read_text("sources/$weight.points")?
+        let base = std.sys.Fs.read("sources/$weight-desktop.sfnt")?
+        let face = assemble(base, design)?
+        let file = "desktop/TracepointMono-$style.ttf"
+        std.sys.Fs.write("$folder/$file", face)?
+        files.push(file.clone())
+        for part in ["core", "extra"] {
+            let name = "tracepoint-mono-1.1-$weight-$part"
+            let src = std.sys.Fs.read("sources/$weight-$part.sfnt")?
+            let ttf = if part == "core" { assemble(src, design)? } else { src.clone() }
+            std.sys.Fs.write("dist/work/$name.ttf", ttf)?
+            let _ = runTool("dist/work", "woff2_compress", ["$name.ttf"])?
+            let web = "web/$name.woff2"
+            copyFile("dist/work/$name.woff2", "$folder/$web")?
+            files.push(web.clone())
+        }
+        std.sys.Stdio.write_out("Built $style ($weight)\n")?
+    }
+    files.sort()
+    let hashes = runTool(folder, "sha256sum", files)?
+    std.sys.write_text("$folder/SHA256SUMS", hashes)?
+    files.push("SHA256SUMS")
+    let _ = runTool(folder, "sha256sum", ["-c", "SHA256SUMS"])?
+    let zipArgs: Vec<str> = ["-X", "-0", "-q", "$kit.zip"]
+    let modeArgs: Vec<str> = ["644"]
+    let touchArgs: Vec<str> = ["-t", "202612270000.00"]
+    for name in files {
+        zipArgs.push("$kit/$name")
+        modeArgs.push(name.clone())
+        touchArgs.push(name.clone())
+    }
+    let _ = runTool(folder, "chmod", modeArgs)?
+    let _ = runTool(folder, "touch", touchArgs)?
+    if std.sys.Fs.exists("dist/$kit.zip")? {
+        let _ = runTool("dist", "rm", ["$kit.zip"])?
+    }
+    let _ = runTool("dist", "zip", zipArgs)?
+    let _ = runTool("dist", "unzip", ["-tq", "$kit.zip"])?
+    let digest = runTool("dist", "sha256sum", ["$kit.zip"])?
+    std.sys.write_text("dist/SHA256SUMS", digest)?
+    std.sys.Stdio.write_out(digest)?
+}

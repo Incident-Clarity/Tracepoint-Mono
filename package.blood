@@ -1,0 +1,5 @@
+Package {
+    name: "tracepoint"
+    version: "1.1.0"
+    entry: "tracepoint.main"
+}

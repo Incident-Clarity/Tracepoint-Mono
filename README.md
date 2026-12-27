@@ -1,41 +1,36 @@
 # Tracepoint Mono
 
-Local release candidate **1.1.0**. A monospaced family derived from Iosevka Extended 34.9.2 for Incident Clarity. The diamond inside zero, angled terminals and curled lowercase l help distinguish similar characters. The three upright weights are Regular 400, Medium 500 and Bold 700.
+A monospaced family built for [Incident Clarity](https://incidentclarity.dpdns.org/). A diamond marks zero, a curled foot distinguishes lowercase l, and clipped terminals carry through the letters and punctuation.
 
-## Try it offline
+**[Download v1.1.0](https://github.com/Incident-Clarity/Tracepoint-Mono/releases/download/v1.1.0/Tracepoint-Mono-1.1.0.zip)** · [SHA-256](https://github.com/Incident-Clarity/Tracepoint-Mono/releases/download/v1.1.0/SHA256SUMS) · [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
 
-After building, extract `dist/Tracepoint-Mono-1.1.0.zip` and open `specimen.html` in a browser. [Installation](INSTALL.md) covers desktop and web use. The [comparison](CHG-002/comparison.html) shows the previous design alongside the CHG-002 prototype.
+| Weight | Desktop | Web |
+|---|---|---|
+| 400 | Regular | Core and extended WOFF2 |
+| 500 | Medium | Core and extended WOFF2 |
+| 700 | Bold | Core and extended WOFF2 |
 
-## Build and verify
+Open `specimen.html` inside the extracted kit to try all three weights offline. Each desktop font contains 2,689 mapped characters. The web stylesheet requests additional scripts and symbols as needed.
 
-Run these commands in the project root with Python 3.13 and uv. The checked-in 1.0 baseline lets you build the kit without a separate Iosevka download.
+## Build from source
 
-```sh
-uv venv --python 3.13
-uv pip install -r requirements.txt
-.venv/bin/python package.py
-.venv/bin/python verify.py
-(cd dist && sha256sum -c ../checksums/1.1.0.sha256)
-```
-
-To regenerate the baseline first, run these commands after dependency installation and before packaging. The build checks the archive against the SHA-256 pinned in build.py before reading its contents.
+Tested on Linux with [Blood](https://blood-lang.org/) 0.0.24, Google's WOFF2 encoder, GNU coreutils, Info-ZIP zip and unzip. On Ubuntu install the system tools with `sudo apt install woff2 coreutils zip unzip`. The build runs from the repository root without network access or a Python environment.
 
 ```sh
-curl -fL --retry 3 https://github.com/be5invis/Iosevka/releases/download/v34.9.2/PkgWebFont-Iosevka-34.9.2.zip -o /tmp/iosevka-34.9.2.zip
-.venv/bin/python build.py /tmp/iosevka-34.9.2.zip
+blood test
+blood run
+(cd dist && sha256sum -c SHA256SUMS)
+(cd dist/Tracepoint-Mono-1.1.0 && sha256sum -c SHA256SUMS)
 ```
 
-| Input or output | Purpose |
-|---|---|
-| build.py and 1.0 | Baseline glyphs, subset and metadata |
-| CHG-002/prototype.py | 1.1 glyphs and Unicode ranges |
-| release.py and 1.1 | Web files with the blog's absolute font paths |
-| package.py and dist | Local ZIP with desktop fonts, portable web CSS, specimen, checksums, notices and instructions |
-| verify.py | Checks ZIP integrity, font metadata, coverage, outlines and metrics. Pass `--blog /path/to/checkout` to compare the bundled web assets with a local site without writing to it. |
-| .github/workflows/build.yml | Manual verification only. No release, upload or deployment step. |
+[font.blood](font.blood) compiles quadratic contours, reconstructs TrueType glyph and location tables, and recalculates SFNT checksums. [main.blood](main.blood) builds the desktop and web faces, invokes the WOFF2 encoder, and assembles the checksummed ZIP under `dist/`. For a byte-for-byte comparison with the published build, run `(cd dist && sha256sum -c ../checksums/1.1.0.sha256)`. Encoder versions can affect compressed bytes.
 
-The expected checksum is versioned separately from the generated ZIP. Change it only after reviewing a deliberate version update. [Version history](CHANGELOG.md) records the design changes. The repository has no dependency on a running server or blog checkout.
+## Design sources
 
-## Rights
+The base SFNT tables in [sources](sources) come from the approved Tracepoint Mono 1.1 design, derived from Iosevka Extended 34.9.2. The original upstream conversion used FontTools and is preserved in [the previous revision](https://github.com/Incident-Clarity/Tracepoint-Mono/tree/7c87dbe). The Blood build starts from these prepared masters. Desktop and core masters leave 13 glyphs empty for Blood to draw. The extended master contains the remaining scripts and symbols.
 
-The font software is distributed under the SIL Open Font License 1.1. Keep the [Iosevka notice](Iosevka-OFL.txt) and [combined notice](1.1/Tracepoint-Mono-OFL.txt) with the fonts. The notices credit Renzhi Li for Iosevka and Incident Clarity (Aayan) for the Tracepoint Mono modifications.
+Edit `sources/400.points`, `500.points` or `700.points`. Each block begins with the numeric glyph ID and a label. Each following line is a closed contour of space-separated `x,y,onCurve` triples. A flag of 0 means a quadratic control point. Keep the 600-unit advance, winding, bounding box and existing master metrics in mind when editing. Run the tests and check the offline specimen after changes.
+
+## License
+
+SIL Open Font License 1.1. See the [combined notice](1.1/Tracepoint-Mono-OFL.txt) and [original notice](Iosevka-OFL.txt). Copyright belongs to Renzhi Li for Iosevka and Incident Clarity (Aayan) for the Tracepoint Mono modifications.

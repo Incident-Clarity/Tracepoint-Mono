@@ -1,0 +1,189 @@
+namespace tracepoint
+
+priv fn word(n: i64) -> u16 {
+    assert n >= -32768 && n <= 32767
+    ((n + 65536) % 65536).to_u16()
+}
+
+/// Compile quadratic contours. X and Y are separate delta streams in TrueType.
+priv fn outline(lines: Vec<str>) -> Vec<u8> fails { std.Malformed, std.Overflow } {
+    let flags = std.bytes.Bytes.new()
+    let dx = std.bytes.Bytes.new()
+    let dy = std.bytes.Bytes.new()
+    let ends = std.bytes.Bytes.new()
+    let x: i64 = 0
+    let y: i64 = 0
+    let left: i64 = 32767
+    let bottom: i64 = 32767
+    let right: i64 = -32768
+    let top: i64 = -32768
+    for row in 1..lines.len() {
+        for point in lines[row].split(" ") {
+            let fields = point.split(",")
+            assert fields.len() == 3
+            let px = std.num.parse_i64(fields[0])?
+            let py = std.num.parse_i64(fields[1])?
+            let flag = std.num.parse_u64(fields[2])?
+            assert flag <= 1
+            flags.push_byte(flag.to_u8())
+            dx.push_u16_be(word(px - x))
+            dy.push_u16_be(word(py - y))
+            x = px
+            y = py
+            if x < left { left = x }
+            if x > right { right = x }
+            if y < bottom { bottom = y }
+            if y > top { top = y }
+        }
+        ends.push_u16_be((flags.len() - 1).to_u16())
+    }
+    let glyph = std.bytes.Bytes.new()
+    glyph.push_u16_be((lines.len()-1).to_u16())
+    for value in [left, bottom, right, top] { glyph.push_u16_be(word(value)) }
+    glyph.push_bytes(ends.view_of())
+    glyph.push_u16_be(0)
+    glyph.push_bytes(flags.view_of())
+    glyph.push_bytes(dx.view_of())
+    glyph.push_bytes(dy.view_of())
+    std.bytes.Bytes.into_vec(move glyph)
+}
+
+priv fn read16(src: [u8], pos: u64) -> u64 {
+    std.bytes.load_u16_be(src, pos).to_u64()
+}
+
+priv fn read32(src: [u8], pos: u64) -> u64 {
+    std.bytes.load_u32_be(src, pos).to_u64()
+}
+
+priv fn table(src: [u8], tag: str) -> u64 {
+    for i in 0..read16(src, 4) {
+        let at = 12 + i * 16
+        if read32(src, at) == read32(tag, 0) { return at }
+    }
+    assert false
+    0
+}
+
+priv fn offset(src: [u8], tag: str) -> u64 {
+    read32(src, table(src, tag) + 8)
+}
+
+priv fn location(src: [u8], base: u64, index: u64, short: bool) -> u64 {
+    if short { read16(src, base + 2 * index) * 2 }
+    else { read32(src, base + 4 * index) }
+}
+
+priv fn sum32(src: [u8]) -> u64 {
+    assert src.len() % 4 == 0
+    let total: u64 = 0
+    for i in 0..(src.len()/4) { total += read32(src, i*4) }
+    total % 4294967296
+}
+
+priv fn pad(mut data: std.bytes.Bytes) {
+    while data.len() % 4 != 0 { data.push_byte(0) }
+}
+
+/// Reconstruct glyf and loca, then rebuild every SFNT table record and checksum.
+pub fn assemble(src: [u8], design: str) -> Vec<u8> fails { std.Malformed, std.Overflow } {
+    let count = read16(src, offset(src, "maxp")+4)
+    let short = read16(src, offset(src, "head")+50) == 0
+    let oldLoc = offset(src, "loca")
+    let oldGlyf = offset(src, "glyf")
+    let glyphs = std.bytes.Bytes.new()
+    let locations = std.bytes.Bytes.new()
+    let designs = Map.new<u64, Vec<u8>>()
+    for block in design.trim().split("\n\n") {
+        let rows = block.lines()
+        let id = std.num.parse_u64(rows[0].split(" ")[0])?
+        assert id < count && !designs.contains(id)
+        designs.insert(id, outline(rows)?)
+    }
+    assert designs.len() == 13
+    for i in 0..count {
+        locations.push_u32_be(glyphs.len().to_u32())
+        let a = oldGlyf + location(src, oldLoc, i, short)
+        let b = oldGlyf + location(src, oldLoc, i+1, short)
+        if designs.get_view(i) is .Some(custom) {
+            assert a == b
+            glyphs.push_bytes(custom.view_of())
+        } else {
+            glyphs.push_bytes(src[a..b])
+        }
+        pad(mut glyphs)
+    }
+    locations.push_u32_be(glyphs.len().to_u32())
+    let out = std.bytes.Bytes.new()
+    let n = read16(src, 4)
+    out.push_bytes(src[0..12+16*n])
+    let head: u64 = 0
+    for i in 0..n {
+        let entry = 12 + i*16
+        let start = out.len()
+        if entry == table(src, "glyf") {
+            out.push_bytes(glyphs.view_of())
+        } else if entry == table(src, "loca") {
+            out.push_bytes(locations.view_of())
+        } else {
+            let pos = read32(src, entry+8)
+            out.push_bytes(src[pos..pos+read32(src,entry+12)])
+            if entry == table(src, "head") {
+                head = start
+                out.put_u32_be(start+8, 0)
+                out.put_u16_be(start+50, 1)
+            }
+        }
+        let size = out.len() - start
+        pad(mut out)
+        let total = sum32(out.view_of()[start..out.len()])
+        out.put_u32_be(entry+4, total.to_u32())
+        out.put_u32_be(entry+8, start.to_u32())
+        out.put_u32_be(entry+12, size.to_u32())
+    }
+    let adjust = (0xB1B0AFBAu64 + 4294967296 - sum32(out.view_of())) % 4294967296
+    out.put_u32_be(head+8, adjust.to_u32())
+    assert sum32(out.view_of()) == 0xB1B0AFBA
+    std.bytes.Bytes.into_vec(move out)
+}
+
+test "signed deltas and padded table sums" {
+    assert word(-1) == 65535
+    assert word(-32768) == 32768
+    let buf = std.bytes.Bytes.new()
+    buf.push_u32_be(0xffffffff)
+    buf.push_byte(1)
+    pad(mut buf)
+    assert sum32(buf.view_of()) == 0x00ffffff
+}
+
+test "contours preserve negative coordinates and off-curve flags" {
+    let g = outline(["15 .", "0,-5,1 25,10,0 50,0,1"])?
+    assert read16(g, 0) == 1
+    assert read16(g, 4) == word(-5).to_u64()
+    assert read16(g, 6) == 50
+    assert read16(g, 10) == 2
+    assert g[14] == 1 && g[15] == 0 && g[16] == 1
+}
+
+test "desktop and web masters rebuild with consistent metrics" {
+    provide { std.sys.Host } {
+        for weight in ["400", "500", "700"] {
+            let points = std.sys.Fs.read_text("sources/$weight.points")?
+            for part in ["desktop", "core"] {
+                let src = std.sys.Fs.read("sources/$weight-$part.sfnt")?
+                let face = assemble(src, points)?
+                assert read16(face, offset(face, "head")+18) == 1000
+                assert read16(face, offset(face, "OS/2")+4) == std.num.parse_u64(weight)?
+                let loc = offset(face, "loca")
+                let metrics = offset(face, "hmtx")
+                for id in 2..=95 {
+                    assert read16(face, metrics+4*id) == 600
+                    assert read32(face, loc+4*id) <= read32(face, loc+4*(id+1))
+                }
+                let zero = offset(face, "glyf") + read32(face, loc+4*17)
+                assert read16(face, zero) == 3
+            }
+        }
+    }
+}

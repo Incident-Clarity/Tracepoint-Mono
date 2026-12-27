@@ -3,3 +3,4 @@
 *.ttf binary
 # Preserve the original license file byte-for-byte in the verified kit.
 *OFL.txt -text whitespace=-blank-at-eol
+*.sfnt binary
