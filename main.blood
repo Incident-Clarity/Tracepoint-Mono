@@ -51,6 +51,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Process }
         }
         std.sys.Stdio.write_out("Built $style ($weight)\n")?
     }
+    specimen(folder)?
     files.sort()
     let hashes = runTool(folder, "sha256sum", files)?
     std.sys.write_text("$folder/SHA256SUMS", hashes)?

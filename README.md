@@ -1,5 +1,7 @@
 # Tracepoint Mono
 
+![Tracepoint Mono type specimen showing the diamond zero, distinct 1, I and l, and samples of Regular, Medium and Bold](assets/tracepoint-mono.svg)
+
 A monospaced family built for [Incident Clarity](https://incidentclarity.dpdns.org/). A diamond marks zero, a curled foot distinguishes lowercase l, and clipped terminals carry through the letters and punctuation.
 
 **[Download v1.1.0](https://github.com/Incident-Clarity/Tracepoint-Mono/releases/download/v1.1.0/Tracepoint-Mono-1.1.0.zip)** · [SHA-256](https://github.com/Incident-Clarity/Tracepoint-Mono/releases/download/v1.1.0/SHA256SUMS) · [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
@@ -24,6 +26,10 @@ blood run
 ```
 
 [font.blood](font.blood) compiles quadratic contours, reconstructs TrueType glyph and location tables, and recalculates SFNT checksums. [main.blood](main.blood) builds the desktop and web faces, invokes the WOFF2 encoder, and assembles the checksummed ZIP under `dist/`. For a byte-for-byte comparison with the published build, run `(cd dist && sha256sum -c ../checksums/1.1.0.sha256)`. Encoder versions can affect compressed bytes.
+
+## How the specimen is drawn
+
+[specimen.blood](specimen.blood) reads the three desktop fonts and turns their TrueType contours into SVG paths. Run `blood run` to regenerate [the full-size specimen](assets/tracepoint-mono.svg) alongside the kit. The image needs no installed fonts, scripts or external resources.
 
 ## Design sources
 

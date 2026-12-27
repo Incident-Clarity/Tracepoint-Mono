@@ -48,11 +48,11 @@ priv fn outline(lines: Vec<str>) -> Vec<u8> fails { std.Malformed, std.Overflow 
     std.bytes.Bytes.into_vec(move glyph)
 }
 
-priv fn read16(src: [u8], pos: u64) -> u64 {
+pub fn read16(src: [u8], pos: u64) -> u64 {
     std.bytes.load_u16_be(src, pos).to_u64()
 }
 
-priv fn read32(src: [u8], pos: u64) -> u64 {
+pub fn read32(src: [u8], pos: u64) -> u64 {
     std.bytes.load_u32_be(src, pos).to_u64()
 }
 
@@ -65,7 +65,7 @@ priv fn table(src: [u8], tag: str) -> u64 {
     0
 }
 
-priv fn offset(src: [u8], tag: str) -> u64 {
+pub fn offset(src: [u8], tag: str) -> u64 {
     read32(src, table(src, tag) + 8)
 }
 
