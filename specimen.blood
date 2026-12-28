@@ -52,7 +52,7 @@ priv fn contour(mut d: str, flags: Vec<u8>, xs: Vec<i64>, ys: Vec<i64>, first: u
 }
 
 priv fn pathFor(data: [u8], glyph: u64, shiftX: i64, shiftY: i64) -> str {
-    // The Tracepoint 1.1 desktop build uses long loca and contiguous ASCII IDs.
+    // The Tracepoint 1.2 desktop build uses long loca and contiguous ASCII IDs.
     let p = offset(data, "glyf") + read32(data, offset(data, "loca") + glyph*4)
     let count = read16(data, p)
     if count == 65535 {

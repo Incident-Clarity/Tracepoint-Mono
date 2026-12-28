@@ -16,16 +16,16 @@ priv fn copyFile(src: str, dst: str) needs { std.sys.Fs } fails { std.sys.IoErro
 
 pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Process }
     fails { std.sys.IoError, std.Malformed, std.Overflow, std.sys.Nonzero } {
-    let kit = "Tracepoint-Mono-1.1.0"
+    let kit = "Tracepoint-Mono-1.2.0"
     let folder = "dist/$kit"
     std.sys.Fs.make_dir_all("$folder/desktop")?
     std.sys.Fs.make_dir_all("$folder/web")?
     std.sys.Fs.make_dir_all("dist/work")?
     let files: Vec<str> = ["CHANGELOG.md", "INSTALL.md", "Iosevka-OFL.txt", "specimen.html"]
     for name in files { copyFile(name, "$folder/$name")? }
-    copyFile("1.1/Tracepoint-Mono-OFL.txt", "$folder/OFL.txt")?
+    copyFile("1.2/Tracepoint-Mono-OFL.txt", "$folder/OFL.txt")?
     files.push("OFL.txt")
-    let css = std.sys.Fs.read_text("1.1/fonts.css")?
+    let css = std.sys.Fs.read_text("1.2/fonts.css")?
     std.sys.write_text("$folder/web/fonts.css", css.replace("/fonts/", "./"))?
     files.push("web/fonts.css")
     let styles = ["Regular", "Medium", "Bold"]
@@ -35,14 +35,14 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Process }
         let style = styles[index].clone()
         let design = std.sys.Fs.read_text("sources/$weight.points")?
         let base = std.sys.Fs.read("sources/$weight-desktop.sfnt")?
-        let face = assemble(base, design)?
+        let face = assemble(base, design, false)?
         let file = "desktop/TracepointMono-$style.ttf"
         std.sys.Fs.write("$folder/$file", face)?
         files.push(file.clone())
         for part in ["core", "extra"] {
-            let name = "tracepoint-mono-1.1-$weight-$part"
+            let name = "tracepoint-mono-1.2-$weight-$part"
             let src = std.sys.Fs.read("sources/$weight-$part.sfnt")?
-            let ttf = if part == "core" { assemble(src, design)? } else { src.clone() }
+            let ttf = assemble(src, design, part == "extra")?
             std.sys.Fs.write("dist/work/$name.ttf", ttf)?
             let _ = runTool("dist/work", "woff2_compress", ["$name.ttf"])?
             let web = "web/$name.woff2"
@@ -59,7 +59,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Process }
     let _ = runTool(folder, "sha256sum", ["-c", "SHA256SUMS"])?
     let zipArgs: Vec<str> = ["-X", "-0", "-q", "$kit.zip"]
     let modeArgs: Vec<str> = ["644"]
-    let touchArgs: Vec<str> = ["-t", "202612270000.00"]
+    let touchArgs: Vec<str> = ["-t", "202612280000.00"]
     for name in files {
         zipArgs.push("$kit/$name")
         modeArgs.push(name.clone())

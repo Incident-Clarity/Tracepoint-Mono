@@ -86,7 +86,7 @@ priv fn pad(mut data: std.bytes.Bytes) {
 }
 
 /// Reconstruct glyf and loca, then rebuild every SFNT table record and checksum.
-pub fn assemble(src: [u8], design: str) -> Vec<u8> fails { std.Malformed, std.Overflow } {
+pub fn assemble(src: [u8], design: str, extra: bool) -> Vec<u8> fails { std.Malformed, std.Overflow } {
     let count = read16(src, offset(src, "maxp")+4)
     let short = read16(src, offset(src, "head")+50) == 0
     let oldLoc = offset(src, "loca")
@@ -97,16 +97,23 @@ pub fn assemble(src: [u8], design: str) -> Vec<u8> fails { std.Malformed, std.Ov
     for block in design.trim().split("\n\n") {
         let rows = block.lines()
         let id = std.num.parse_u64(rows[0].split(" ")[0])?
+        // The extended subset renumbers the base letters used by accented composites.
+        if extra {
+            if id == 74 || id == 75 { id -= 28 }
+            else if id == 38 || id == 39 || id == 43 || id == 58 || id == 59 { id -= 23 }
+            else { continue }
+        }
         assert id < count && !designs.contains(id)
         designs.insert(id, outline(rows)?)
     }
-    assert designs.len() == 13
+    assert designs.len() == (if extra { 7 } else { 19 })
     for i in 0..count {
         locations.push_u32_be(glyphs.len().to_u32())
         let a = oldGlyf + location(src, oldLoc, i, short)
         let b = oldGlyf + location(src, oldLoc, i+1, short)
         if designs.get_view(i) is .Some(custom) {
-            assert a == b
+            let replaces = extra || i == 38 || i == 39 || i == 43 || i == 58 || i == 59 || i == 75
+            assert (a != b) == replaces
             glyphs.push_bytes(custom.view_of())
         } else {
             glyphs.push_bytes(src[a..b])
@@ -170,12 +177,23 @@ test "desktop and web masters rebuild with consistent metrics" {
     provide { std.sys.Host } {
         for weight in ["400", "500", "700"] {
             let points = std.sys.Fs.read_text("sources/$weight.points")?
+            let extended = std.sys.Fs.read("sources/$weight-extra.sfnt")?
+            let extra = assemble(extended, points, true)?
             for part in ["desktop", "core"] {
                 let src = std.sys.Fs.read("sources/$weight-$part.sfnt")?
-                let face = assemble(src, points)?
+                let face = assemble(src, points, false)?
                 assert read16(face, offset(face, "head")+18) == 1000
                 assert read16(face, offset(face, "OS/2")+4) == std.num.parse_u64(weight)?
                 let loc = offset(face, "loca")
+                let extraLoc = offset(extra, "loca")
+                for id in [38u64, 39, 43, 58, 59, 74, 75] {
+                    let sub = if id >= 74 { id - 28 } else { id - 23 }
+                    let a = offset(face, "glyf") + read32(face, loc+4*id)
+                    let b = offset(extra, "glyf") + read32(extra, extraLoc+4*sub)
+                    let len = read32(face, loc+4*(id+1)) - read32(face, loc+4*id)
+                    assert len == read32(extra, extraLoc+4*(sub+1)) - read32(extra, extraLoc+4*sub)
+                    for j in 0..len { assert face[a+j] == extra[b+j] }
+                }
                 let metrics = offset(face, "hmtx")
                 for id in 2..=95 {
                     assert read16(face, metrics+4*id) == 600
