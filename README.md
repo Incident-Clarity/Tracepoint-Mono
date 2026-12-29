@@ -31,7 +31,7 @@ blood run
 
 ## How the specimen is drawn
 
-[specimen.blood](specimen.blood) reads the three desktop fonts and turns their TrueType contours into SVG paths. Run `blood run` to regenerate [the full-size specimen](assets/tracepoint-mono.svg) alongside the kit. The image needs no installed fonts, scripts or external resources.
+[specimen.blood](specimen.blood) reads the three desktop fonts and turns their TrueType contours into SVG paths. Run `blood run` to regenerate [the full-size specimen](assets/tracepoint-mono-specimen.svg) alongside the kit. The image needs no installed fonts, scripts or external resources.
 
 ## Design sources
 
