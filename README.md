@@ -14,6 +14,8 @@ A monospaced family built for [Incident Clarity](https://incidentclarity.dpdns.o
 
 Open `specimen.html` inside the extracted kit to try all three weights offline. Each desktop font contains 2,689 mapped characters. The web stylesheet requests additional scripts and symbols as needed.
 
+[LinkedIn card (1200x1200 PNG)](assets/tracepoint-mono-linkedin.png)
+
 ## Build from source
 
 Tested on Linux with [Blood](https://blood-lang.org/) 0.0.25, Google's WOFF2 encoder, GNU coreutils, Info-ZIP zip and unzip. On Ubuntu install the system tools with `sudo apt install woff2 coreutils zip unzip`. The build runs from the repository root without network access or a Python environment.
