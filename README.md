@@ -33,6 +33,8 @@ blood run
 
 [specimen.blood](specimen.blood) reads the three desktop fonts and turns their TrueType contours into SVG paths. Run `blood run` to regenerate [the full-size specimen](assets/tracepoint-mono-specimen.svg) alongside the kit. The image needs no installed fonts, scripts or external resources.
 
+![Tracepoint Mono full-size vector specimen](assets/tracepoint-mono-specimen.svg)
+
 ## Design sources
 
 The base SFNT tables in [sources](sources) come from the approved Tracepoint Mono 1.1 design, derived from Iosevka Extended 34.9.2. The original upstream conversion used FontTools and is preserved in [the previous revision](https://github.com/Incident-Clarity/Tracepoint-Mono/tree/7c87dbe). The Blood build starts from these prepared masters. Desktop and core masters leave 13 glyphs empty and supply six outlines that Blood replaces. The extended master contains the remaining scripts and symbols.
