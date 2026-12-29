@@ -1,6 +1,6 @@
 # Tracepoint Mono
 
-![Tracepoint Mono type specimen showing the diamond zero, distinct 1, I and l, and samples of Regular, Medium and Bold](assets/tracepoint-mono.svg)
+![Tracepoint Mono LinkedIn card showing the diamond zero, distinct 1, I and l, a code sample, and Regular, Medium and Bold weights](assets/tracepoint-mono.svg)
 
 A monospaced family built for [Incident Clarity](https://incidentclarity.dpdns.org/). A diamond marks zero, a curled foot distinguishes lowercase l, and clipped terminals carry through the letters and punctuation.
 
@@ -14,7 +14,7 @@ A monospaced family built for [Incident Clarity](https://incidentclarity.dpdns.o
 
 Open `specimen.html` inside the extracted kit to try all three weights offline. Each desktop font contains 2,689 mapped characters. The web stylesheet requests additional scripts and symbols as needed.
 
-[LinkedIn card (1200x1200 PNG)](assets/tracepoint-mono-linkedin.png)
+[Download the card as PNG (1200x1200)](assets/tracepoint-mono-linkedin.png)
 
 ## Build from source
 
